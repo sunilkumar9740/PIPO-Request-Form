@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>PIPO Request Form</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; background-color: #f9f9f9; }
+    h2 { color: #333; }
+    form {
+      background: #fff; padding: 20px; border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1); max-width: 500px;
+    }
+    label { display: block; margin-top: 15px; font-weight: bold; }
+    select, textarea, input {
+      width: 100%; padding: 8px; margin-top: 5px;
+      border: 1px solid #ccc; border-radius: 4px; font-size: 14px;
+    }
+    textarea { resize: vertical; }
+    button {
+      margin-top: 20px; padding: 12px; background-color: #0078d7; color: #fff;
+      border: none; border-radius: 4px; font-size: 16px; cursor: pointer;
+    }
+    button:hover { background-color: #005fa3; }
+    #status { margin-top: 15px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>PIPO Request Form</h2>
+  <form id="pipoForm">
+    <label for="market">Market:</label>
+    <select id="market" required onchange="updateSalesOrg()">
+      <option value="">Select Market</option>
+      <option value="EE">EE</option>
+      <option value="EMEA">EMEA</option>
+      <option value="UKI">UKI</option>
+    </select>
+
+    <label for="salesOrg">Sales Org:</label>
+    <select id="salesOrg" required>
+      <option value="">Select Sales Org</option>
+    </select>
+
+    <label for="poCode">PO Code (max 20, comma-separated):</label>
+    <textarea id="poCode" rows="3" placeholder="Enter up to 20 codes"></textarea>
+
+    <label for="piCode">PI Code (max 20, comma-separated):</label>
+    <textarea id="piCode" rows="3" placeholder="Enter up to 20 codes"></textarea>
+
+    <label for="requestType">Request Type:</label>
+    <select id="requestType" required>
+      <option value="Soft PIPO">Soft PIPO</option>
+      <option value="Hard PIPO">Hard PIPO</option>
+      <option value="Kill Soft PIPO">Kill Soft PIPO</option>
+      <option value="Copy price from PO to PI">Copy price from PO to PI</option>
+      <option value="Copy price from PI to PO">Copy price from PI to PO</option>
+    </select>
+
+    <button type="button" onclick="submitForm()">Submit</button>
+    <p id="status"></p>
+  </form>
+
+  <script>
+    // Ready-to-use deployed Web App URL (must end with /exec)
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwMLuktQ-N7O49W8XDRT1wh8qYpEsZ3StjWwtiXFyvZ3LGvHnZfoIJ35aZiq4JxVTM/exec';
+
+    function updateSalesOrg() {
+      const market = document.getElementById('market').value;
+      const salesOrg = document.getElementById('salesOrg');
+      salesOrg.innerHTML = ''; // Clear existing
+
+      if (market === 'EE') {
+        salesOrg.innerHTML = '<option value="1063">1063</option>';
+      } else if (market === 'EMEA') {
+        salesOrg.innerHTML = '<option value="1247">1247</option>';
+      } else if (market === 'UKI') {
+        salesOrg.innerHTML =
+          '<option value="1047">1047</option>' +
+          '<option value="1024">1024</option>' +
+          '<option value="1047,1024">Both</option>';
+      } else {
+        salesOrg.innerHTML = '<option value="">Select Sales Org</option>';
+      }
+    }
+
+    function validateCodes(input) {
+      if (!input) return true;
+      const codes = input.split(',').map(c => c.trim()).filter(Boolean);
+      return codes.length <= 20;
+    }
+
+    function status(msg, color) {
+      const el = document.getElementById('status');
+      el.innerText = msg;
+      el.style.color = color || 'inherit';
+    }
+
+    function submitForm() {
+      const market = document.getElementById('market').value;
+      const salesOrg = document.getElementById('salesOrg').value;
+      const poCode = document.getElementById('poCode').value;
+      const piCode = document.getElementById('piCode').value;
+      const requestType = document.getElementById('requestType').value;
+
+      if (!market || !salesOrg || !requestType) {
+        return status('Please complete Market, Sales Org, and Request Type.', 'red');
+      }
+      if (!validateCodes(poCode) || !validateCodes(piCode)) {
+        return status('Error: Maximum 20 codes allowed for PO and PI.', 'red');
+      }
+
+      const params = new URLSearchParams();
+      params.append('market', market);
+      params.append('salesOrg', salesOrg);
+      params.append('poCode', poCode);
+      params.append('piCode', piCode);
+      params.append('requestType', requestType);
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: params
+      })
+      .then(() => {
+        status('Form submitted successfully!', 'green');
+        document.getElementById('pipoForm').reset();
+      })
+      .catch(err => {
+        console.error('Submit error:', err);
+        status('Error submitting form.', 'red');
+      });
+    }
+  </script>
+</body>
+</html>
